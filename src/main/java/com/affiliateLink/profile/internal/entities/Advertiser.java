@@ -20,8 +20,8 @@ public class Advertiser extends Profile{
 
     protected Advertiser(){}
 
-    public Advertiser(String companyName, String sector, String website, String email) {
-        super(email);
+    public Advertiser(String companyName, String sector, String website, String email, String password) {
+        super(email, password);
         this.companyName = companyName;
         this.sector = sector;
         this.website = website;

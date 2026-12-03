@@ -33,4 +33,10 @@ public class ProfileApiImpl implements ProfileApi {
                 -> advertiser.getStatus() == Profile.Status.ACTIVE)
                 .orElse(false);
     }
+
+    @Override
+    public Optional<AdvertiserInfo> getAdvertiserByEmail(String email) {
+        return ar.findByEmail(email)
+                .map(a -> new AdvertiserInfo(a.getId(), a.getStatus().name()));
+    }
 }

@@ -8,3 +8,8 @@ spring:
     compose:
       skip:
         in-tests: false
+
+app:
+  admin:
+    email: admin@affiliatelink.ma
+    password: ${ADMIN_PASSWORD:}

@@ -1,6 +1,7 @@
 package com.affiliateLink.profile.internal.entities;
 
 import com.affiliateLink.common.exception.BusinessRuleException;
+import com.affiliateLink.profile.internal.Enum.Role;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -17,6 +18,9 @@ public abstract class Profile {
 
     @Column(nullable = false, unique = true)
     String email;
+
+    @Column(nullable = false)
+    String password;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -48,8 +52,9 @@ public abstract class Profile {
 
     protected Profile() {}
 
-    public Profile(String email) {
+    public Profile(String email, String password) {
         this.email = email;
+        this.password = password;
         this.status = Status.PENDING;
         this.createdAt = LocalDate.now();
     }
@@ -76,6 +81,14 @@ public abstract class Profile {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public LocalDate getCreatedAt() {

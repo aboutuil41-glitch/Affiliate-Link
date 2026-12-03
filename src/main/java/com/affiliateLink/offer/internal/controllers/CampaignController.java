@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,7 +18,6 @@ import java.util.List;
 @RequestMapping("/api")
 public class CampaignController {
 
-//    @Qualifier("CampaignService2")
     private final CampaignService campaignService;
 
     public CampaignController(CampaignService campaignService) {
@@ -26,8 +26,18 @@ public class CampaignController {
 
     @PostMapping("/offres/{offerId}/campaigns")
     public ResponseEntity<CampaignResponse> create(@PathVariable Long offerId,
-                                                   @Valid @RequestBody CampaignRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(campaignService.create(offerId, request));
+                                                   @Valid @RequestBody CampaignRequest request,
+                                                   Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(campaignService.create(offerId, request, authentication.getName()));
+    }
+
+    @PatchMapping("/campaigns/{id}/status")
+    public ResponseEntity<Void> changeStatus(@PathVariable Long id,
+                                             @Valid @RequestBody StatusRequest request,
+                                             Authentication authentication) {
+        campaignService.changeStatus(id, request.status(), authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/campaigns")
@@ -35,10 +45,4 @@ public class CampaignController {
         return campaignService.list(status);
     }
 
-    @PatchMapping("/campaigns/{id}/status")
-    public ResponseEntity<Void> changeStatus(@PathVariable Long id,
-                                             @Valid @RequestBody StatusRequest request) {
-        campaignService.changeStatus(id, request.status());
-        return ResponseEntity.noContent().build();
-    }
 }

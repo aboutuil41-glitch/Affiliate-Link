@@ -1,0 +1,53 @@
+package com.affiliateLink.profile.internal.Config;
+
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception{
+        http.csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers(HttpMethod.POST, "/api/advertisers", "/api/publishers").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/offres").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PUT, "/api/offres/*").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/offres", "/api/offres/*")
+                        .hasAnyRole("ADVERTISER", "PUBLISHER", "ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/api/offres/*/campaigns").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/campaigns/*/status").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/campaigns")
+                        .hasAnyRole("ADVERTISER", "PUBLISHER", "ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/advertisers", "/api/advertisers/*")
+                        .hasAnyRole("ADVERTISER", "PUBLISHER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/publishers")
+                        .hasAnyRole("ADVERTISER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/publishers/*")
+                        .hasAnyRole("ADVERTISER", "PUBLISHER", "ADMIN")
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/admin/profiles/*/status").hasRole("ADMIN")
+
+                        .anyRequest().denyAll()).httpBasic(Customizer.withDefaults());
+
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder(){
+        return new BCryptPasswordEncoder();
+    }
+}

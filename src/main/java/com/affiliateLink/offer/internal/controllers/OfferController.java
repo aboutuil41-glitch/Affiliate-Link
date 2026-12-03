@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,8 +23,10 @@ public class OfferController {
     }
 
     @PostMapping
-    public ResponseEntity<OfferResponse> create(@Valid @RequestBody OfferRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(offerService.create(request));
+    public ResponseEntity<OfferResponse> create(@Valid @RequestBody OfferRequest request,
+                                                Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(offerService.create(request, authentication.getName()));
     }
 
     @GetMapping
@@ -44,7 +47,8 @@ public class OfferController {
 
     @PutMapping("/{id}")
     public OfferResponse update(@PathVariable Long id,
-                                @Valid @RequestBody OfferUpdateRequest request) {
-        return offerService.update(id, request);
+                                @Valid @RequestBody OfferUpdateRequest request,
+                                Authentication authentication) {
+        return offerService.update(id, request, authentication.getName());
     }
 }

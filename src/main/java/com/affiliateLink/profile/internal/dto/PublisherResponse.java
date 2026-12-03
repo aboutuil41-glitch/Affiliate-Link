@@ -7,6 +7,7 @@ import java.time.LocalDate;
 
     public record PublisherResponse(
             String email,
+            String password,
             Profile.Status status,
             LocalDate createdAt,
             String firstName,
@@ -17,7 +18,7 @@ import java.time.LocalDate;
     ) {
     public static PublisherResponse from(Publisher p){
         return new PublisherResponse(
-                p.getEmail(), p.getStatus(), p.getCreatedAt(),
+                p.getEmail(), p.getPassword(), p.getStatus(), p.getCreatedAt(),
                 p.getFirstName(), p.getLastName(), p.getNiche(),
                 p.getBio(), p.getCountry());
     }

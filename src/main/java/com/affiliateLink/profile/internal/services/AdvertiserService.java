@@ -8,6 +8,7 @@ import com.affiliateLink.profile.internal.dto.AdvertiserResponse;
 import com.affiliateLink.profile.internal.entities.Advertiser;
 import com.affiliateLink.profile.internal.repositories.AdvertiserRepository;
 import com.affiliateLink.profile.internal.repositories.ProfileRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,17 +17,21 @@ import java.util.List;
 public class AdvertiserService {
     private final AdvertiserRepository ar;
     private final ProfileRepository pr;
+    private final PasswordEncoder passwordEncoder;
 
-    public AdvertiserService(AdvertiserRepository ar, ProfileRepository pr){
+    public AdvertiserService(AdvertiserRepository ar, ProfileRepository pr, PasswordEncoder passwordEncoder){
         this.pr = pr;
         this.ar = ar;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public AdvertiserResponse create(AdvertiserRequest request){
         if (pr.existsByEmail(request.email())) {
             throw new BusinessRuleException("Email already in use: " + request.email());
         }
-            Advertiser advertiser = new Advertiser(request.companyName(), request.sector(), request.website(), request.email());
+
+        String hashed = passwordEncoder.encode(request.password());
+            Advertiser advertiser = new Advertiser(request.companyName(), request.sector(), request.website(), request.email(), hashed);
         return AdvertiserResponse.from(ar.save(advertiser));
     }
 

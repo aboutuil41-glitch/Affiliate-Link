@@ -35,8 +35,8 @@ public class Publisher extends Profile{
 
     protected Publisher() {}
 
-    public Publisher(String firstName, String lastName, Niche niche, String bio, String country, String email) {
-        super(email);
+    public Publisher(String firstName, String lastName, Niche niche, String bio, String country, String email, String password) {
+        super(email, password);
         this.firstName = firstName;
         this.lastName = lastName;
         this.niche = niche;

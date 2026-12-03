@@ -11,7 +11,7 @@ class ProfileStatusTest {
 
     private Publisher newPublisher() {
         return new Publisher("Sara", "Amrani", Publisher.Niche.GAMING,
-                "bio", "Morocco", "sara@test.com");
+                "bio", "Morocco", "sara@test.com", "123");
     }
 
     @Test

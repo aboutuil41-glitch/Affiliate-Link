@@ -2,6 +2,7 @@ package com.affiliateLink.offer.internal.services;
 
 import com.affiliateLink.common.exception.BadRequestException;
 import com.affiliateLink.common.exception.BusinessRuleException;
+import com.affiliateLink.common.exception.ForbiddenException;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.internal.dto.CampaignRequest;
 import com.affiliateLink.offer.internal.dto.CampaignResponse;
@@ -38,10 +39,15 @@ public class CampaignService {
         this.campaignMapper = campaignMapper;
     }
 
-    public CampaignResponse create(Long offerId, CampaignRequest request) {
+    @Transactional
+    public CampaignResponse create(Long offerId, CampaignRequest request, String email) {
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Offer not found: " + offerId));
-        advertiserChecker.requireActive(offer.getAdvertiserId());
+        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+        if (!offer.getAdvertiserId().equals(advertiserId)) {
+            log.warn("Advertiser {} tried to add a campaign to offer {}", advertiserId, offerId);
+            throw new ForbiddenException("You do not own this offer");
+        }
         validate(request);
 
         Campaign campaign = campaignMapper.toEntity(request);
@@ -51,31 +57,37 @@ public class CampaignService {
         return campaignMapper.toResponse(saved);
     }
 
-    public void changeStatus(Long campaignId, Campaign.Status target) {
+    @Transactional
+    public void changeStatus(Long campaignId, Campaign.Status target, String email) {
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + campaignId));
 
-        Campaign.Status from = campaign.getStatus();
+        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+        if (!campaign.getOffer().getAdvertiserId().equals(advertiserId)) {
+            log.warn("Advertiser {} tried to change campaign {} of another advertiser",
+                    advertiserId, campaignId);
+            throw new ForbiddenException("You do not own this campaign");
+        }
+
         try {
             campaign.changeStatus(target);
         } catch (BusinessRuleException e) {
-            log.warn("Campaign {} status change refused: {} -> {}", campaignId, from, target);
+            log.warn("Status change refused for campaign {}: {}", campaignId, e.getMessage());
             throw e;
         }
 
-        // Only one ACTIVE campaign per offer: pause the others
         if (target == Campaign.Status.ACTIVE) {
-            List<Campaign> active = campaignRepository
-                    .findByOfferIdAndStatus(campaign.getOffer().getId(), Campaign.Status.ACTIVE);
-            for (Campaign other : active) {
-                if (!other.getId().equals(campaignId)) {
-                    other.changeStatus(Campaign.Status.PAUSED);
-                    log.info("Campaign {} paused because campaign {} was activated",
-                            other.getId(), campaignId);
-                }
-            }
+            campaignRepository
+                    .findByOfferIdAndStatus(campaign.getOffer().getId(), Campaign.Status.ACTIVE)
+                    .stream()
+                    .filter(other -> !other.getId().equals(campaign.getId()))
+                    .forEach(other -> {
+                        other.changeStatus(Campaign.Status.PAUSED);
+                        log.info("Campaign {} paused because campaign {} was activated",
+                                other.getId(), campaignId);
+                    });
         }
-        log.info("Campaign {} status changed: {} -> {}", campaignId, from, target);
+        log.info("Campaign {} is now {}", campaignId, target);
     }
 
     @Transactional(readOnly = true)
@@ -100,5 +112,15 @@ public class CampaignService {
                 && r.payoutValue().compareTo(new BigDecimal("100")) > 0) {
             throw new BadRequestException("Percentage must be between 0 and 100");
         }
+    }
+
+    @Transactional
+    public void pauseActiveCampaignsOf(Long advertiserId) {
+        List<Campaign> active = campaignRepository
+                .findByOfferAdvertiserIdAndStatus(advertiserId, Campaign.Status.ACTIVE);
+
+        active.forEach(c -> c.changeStatus(Campaign.Status.PAUSED));
+
+        log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), advertiserId);
     }
 }

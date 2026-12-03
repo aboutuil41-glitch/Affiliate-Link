@@ -9,6 +9,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.test.context.support.WithMockUser;
+
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,13 +24,14 @@ class ProfileApiTest {
     @Autowired PublisherRepository publisherRepository;
 
     private static final String PUBLISHER = """
-            {"email":"%s","firstName":"Lina","lastName":"Benali",
-             "niche":"BEAUTY","bio":"Makeup","country":"Morocco"}
-            """;
+        {"email":"%s","password":"Password123","firstName":"Lina","lastName":"Benali",
+         "niche":"BEAUTY","bio":"Makeup","country":"Morocco"}
+        """;
 
     private static final String ADVERTISER = """
-            {"email":"%s","companyName":"Acme","sector":"Retail","website":"https://acme.com"}
-            """;
+        {"email":"%s","password":"Password123","companyName":"Acme",
+         "sector":"Retail","website":"https://acme.com"}
+        """;
 
     private void createVia(String url, String body) throws Exception {
         mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body));
@@ -53,6 +56,7 @@ class ProfileApiTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void getPublisher_unknownId_returns404() throws Exception {
         mockMvc.perform(get("/api/publishers/999999"))
                 .andExpect(status().isNotFound());
@@ -75,9 +79,10 @@ class ProfileApiTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void changeStatus_allowed_returns204() throws Exception {
         Publisher p = publisherRepository.save(new Publisher("Sara", "Amrani",
-                Publisher.Niche.GAMING, "bio", "Morocco", "sara@test.com"));
+                Publisher.Niche.GAMING, "bio", "Morocco", "sara@test.com", "123"));
         mockMvc.perform(patch("/api/admin/profiles/" + p.getId() + "/status")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"ACTIVE\"}"))
@@ -85,9 +90,10 @@ class ProfileApiTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void changeStatus_notAllowed_returns409() throws Exception {
         Publisher p = publisherRepository.save(new Publisher("Sara", "Amrani",
-                Publisher.Niche.GAMING, "bio", "Morocco", "sara2@test.com"));
+                Publisher.Niche.GAMING, "bio", "Morocco", "sara2@test.com", "123"));
         mockMvc.perform(patch("/api/admin/profiles/" + p.getId() + "/status")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"SUSPENDED\"}"))
@@ -95,6 +101,7 @@ class ProfileApiTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void changeStatus_unknownId_returns404() throws Exception {
         mockMvc.perform(patch("/api/admin/profiles/999999/status")
                         .contentType(MediaType.APPLICATION_JSON)

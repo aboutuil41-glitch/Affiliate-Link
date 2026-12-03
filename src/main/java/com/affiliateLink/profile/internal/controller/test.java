@@ -21,9 +21,9 @@ public class test {
             return "Already Seeded";
         }
         profileRepository.save(new Publisher("Sara", "Amrani", Publisher.Niche.GAMING,
-                "Tech reviewer", "Morocco", "sara@test.com"));
+                "Tech reviewer", "Morocco", "sara@test.com", "123"));
         profileRepository.save(new Advertiser("Acme", "Retail",
-                "https://acme.com", "acme@test.com"));
+                "https://acme.com", "acme@test.com", "123"));
         return "Seeded";
     }
 

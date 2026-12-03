@@ -7,6 +7,7 @@ import com.affiliateLink.profile.internal.dto.PublisherResponse;
 import com.affiliateLink.profile.internal.entities.Publisher;
 import com.affiliateLink.profile.internal.repositories.ProfileRepository;
 import com.affiliateLink.profile.internal.repositories.PublisherRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,17 +16,22 @@ import java.util.List;
 public class PublisherService {
     private final PublisherRepository pr;
     private final ProfileRepository por;
+    private final PasswordEncoder passwordEncoder;
 
-    public PublisherService(PublisherRepository pr, ProfileRepository por){
+    public PublisherService(PublisherRepository pr, ProfileRepository por, PasswordEncoder passwordEncoder){
         this.pr = pr;
         this.por = por;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public PublisherResponse create(PublisherRequest request){
         if (por.existsByEmail(request.email())) {
             throw new BusinessRuleException("Email already in use: " + request.email());
         }
-        Publisher publisher = new Publisher(request.firstName(), request.lastName(), request.niche(), request.bio(), request.country(), request.email());
+
+        String hashed = passwordEncoder.encode(request.password());
+
+        Publisher publisher = new Publisher(request.firstName(), request.lastName(), request.niche(), request.bio(), request.country(), request.email(), hashed);
         return PublisherResponse.from(pr.save(publisher));
     }
 
