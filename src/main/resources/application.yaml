@@ -13,3 +13,7 @@ app:
   admin:
     email: admin@affiliatelink.ma
     password: ${ADMIN_PASSWORD:}
+  jwt:
+    secret: ${JWT_SECRET}
+    access-expiration-seconds: 900
+    refresh-expiration-days: 7

@@ -19,12 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 
-
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class CampaignService {
 
     private static final Logger log = LoggerFactory.getLogger(CampaignService.class);
+    private static final BigDecimal HUNDRED = new BigDecimal("100");
 
     private final CampaignRepository campaignRepository;
     private final OfferRepository offerRepository;
@@ -39,15 +39,18 @@ public class CampaignService {
         this.campaignMapper = campaignMapper;
     }
 
+    // subject = the account id, read from the token
     @Transactional
-    public CampaignResponse create(Long offerId, CampaignRequest request, String email) {
+    public CampaignResponse create(Long offerId, CampaignRequest request, String subject) {
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Offer not found: " + offerId));
-        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+
+        Long advertiserId = advertiserChecker.requireActiveBySubject(subject);
         if (!offer.getAdvertiserId().equals(advertiserId)) {
             log.warn("Advertiser {} tried to add a campaign to offer {}", advertiserId, offerId);
             throw new ForbiddenException("You do not own this offer");
         }
+
         validate(request);
 
         Campaign campaign = campaignMapper.toEntity(request);
@@ -58,11 +61,11 @@ public class CampaignService {
     }
 
     @Transactional
-    public void changeStatus(Long campaignId, Campaign.Status target, String email) {
+    public void changeStatus(Long campaignId, Campaign.Status target, String subject) {
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + campaignId));
 
-        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+        Long advertiserId = advertiserChecker.requireActiveBySubject(subject);
         if (!campaign.getOffer().getAdvertiserId().equals(advertiserId)) {
             log.warn("Advertiser {} tried to change campaign {} of another advertiser",
                     advertiserId, campaignId);
@@ -76,6 +79,7 @@ public class CampaignService {
             throw e;
         }
 
+        // One active campaign per offer: pause the previous one
         if (target == Campaign.Status.ACTIVE) {
             campaignRepository
                     .findByOfferIdAndStatus(campaign.getOffer().getId(), Campaign.Status.ACTIVE)
@@ -90,7 +94,17 @@ public class CampaignService {
         log.info("Campaign {} is now {}", campaignId, target);
     }
 
-    @Transactional(readOnly = true)
+    // Called by the ProfileSuspended listener
+    @Transactional
+    public void pauseActiveCampaignsOf(Long advertiserId) {
+        List<Campaign> active = campaignRepository
+                .findByOfferAdvertiserIdAndStatus(advertiserId, Campaign.Status.ACTIVE);
+
+        active.forEach(c -> c.changeStatus(Campaign.Status.PAUSED));
+
+        log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), advertiserId);
+    }
+
     public List<CampaignResponse> list(Campaign.Status status) {
         List<Campaign> campaigns = (status == null)
                 ? campaignRepository.findAll()
@@ -102,25 +116,13 @@ public class CampaignService {
         if (!r.endDate().isAfter(r.startDate())) {
             throw new BadRequestException("End date must be after start date");
         }
-        if (r.budget().signum() <= 0) {
-            throw new BadRequestException("Budget must be greater than 0");
-        }
-        if (r.payoutValue().signum() <= 0) {
+        BigDecimal value = r.payoutValue();
+        if (r.payoutModel() == Campaign.PayoutModel.CPA_PERCENT) {
+            if (value.signum() <= 0 || value.compareTo(HUNDRED) > 0) {
+                throw new BadRequestException("Percentage must be between 0 and 100");
+            }
+        } else if (value.signum() <= 0) {
             throw new BadRequestException("Payout value must be greater than 0");
         }
-        if (r.payoutModel() == Campaign.PayoutModel.CPA_PERCENT
-                && r.payoutValue().compareTo(new BigDecimal("100")) > 0) {
-            throw new BadRequestException("Percentage must be between 0 and 100");
-        }
-    }
-
-    @Transactional
-    public void pauseActiveCampaignsOf(Long advertiserId) {
-        List<Campaign> active = campaignRepository
-                .findByOfferAdvertiserIdAndStatus(advertiserId, Campaign.Status.ACTIVE);
-
-        active.forEach(c -> c.changeStatus(Campaign.Status.PAUSED));
-
-        log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), advertiserId);
     }
 }

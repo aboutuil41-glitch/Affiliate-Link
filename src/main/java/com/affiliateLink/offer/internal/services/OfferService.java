@@ -1,8 +1,8 @@
 package com.affiliateLink.offer.internal.services;
 
 import com.affiliateLink.common.exception.BadRequestException;
-import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.common.exception.ForbiddenException;
+import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.internal.dto.OfferDetailResponse;
 import com.affiliateLink.offer.internal.dto.OfferRequest;
 import com.affiliateLink.offer.internal.dto.OfferResponse;
@@ -47,25 +47,29 @@ public class OfferService {
         this.offerMapper = offerMapper;
     }
 
-    @Transactional
-    public OfferResponse create(OfferRequest request, String email) {
-        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+    // subject = the account id, read from the token
+    public OfferResponse create(OfferRequest request, String subject) {
+        Long advertiserId = advertiserChecker.requireActiveBySubject(subject);
+
         Offer offer = offerMapper.toEntity(request);
         offer.setAdvertiserId(advertiserId);
         offer.setTags(getOrCreateTags(request.tags()));
+
         Offer saved = offerRepository.save(offer);
         log.info("Offer {} created for advertiser {}", saved.getId(), advertiserId);
         return offerMapper.toResponse(saved);
     }
 
-    @Transactional
-    public OfferResponse update(Long id, OfferUpdateRequest request, String email) {
+    public OfferResponse update(Long id, OfferUpdateRequest request, String subject) {
         Offer offer = findOffer(id);
-        Long advertiserId = advertiserChecker.requireActiveByEmail(email);
+        Long advertiserId = advertiserChecker.requireActiveBySubject(subject);
+
         if (!offer.getAdvertiserId().equals(advertiserId)) {
-            log.warn("Advertiser {} tried to edit offer {} owned by another advertiser", advertiserId, id);
+            log.warn("Advertiser {} tried to edit offer {} owned by another advertiser",
+                    advertiserId, id);
             throw new ForbiddenException("You do not own this offer");
         }
+
         offerMapper.updateEntity(request, offer);
         offer.setTags(getOrCreateTags(request.tags()));
         log.info("Offer {} updated", id);
