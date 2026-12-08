@@ -1,5 +1,6 @@
 package com.affiliateLink.offer.internal;
 
+import com.affiliateLink.offer.CampaignInfo;
 import com.affiliateLink.offer.OfferApi;
 import com.affiliateLink.offer.internal.entities.Campaign;
 import com.affiliateLink.offer.internal.repositories.CampaignRepository;
@@ -31,4 +32,10 @@ public class OfferApiImpl implements OfferApi {
         return cr.findById(campaignId).map(c -> c.getOffer().getLandingUrl());
     }
 
+    @Override
+    public Optional<CampaignInfo> getCampaign(Long campaignId) {
+        return cr.findById(campaignId)
+                .map(c -> new CampaignInfo(c.getId(), c.getOffer().getAdvertiserId(),
+                        c.getStatus().name(), c.getPayoutModel().name(), c.getPayoutValue()));
+    }
 }

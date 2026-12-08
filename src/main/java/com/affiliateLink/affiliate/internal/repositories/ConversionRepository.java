@@ -1,0 +1,10 @@
+package com.affiliateLink.affiliate.internal.repositories;
+
+import com.affiliateLink.affiliate.internal.entities.Conversion;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface ConversionRepository extends JpaRepository<Conversion, Long> {
+    Optional<Conversion> findByAdvertiserIdAndOrderId(Long advertiserId, String orderId);
+}
