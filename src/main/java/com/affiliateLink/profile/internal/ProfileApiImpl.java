@@ -4,6 +4,7 @@ import com.affiliateLink.profile.AdvertiserInfo;
 import com.affiliateLink.profile.ProfileApi;
 import com.affiliateLink.profile.internal.entities.Profile;
 import com.affiliateLink.profile.internal.repositories.AdvertiserRepository;
+import com.affiliateLink.profile.internal.repositories.PublisherRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +15,11 @@ import java.util.Optional;
 public class ProfileApiImpl implements ProfileApi {
 
     private final AdvertiserRepository ar;
+    private final PublisherRepository pr;
 
-    public ProfileApiImpl(AdvertiserRepository ar) {
+    public ProfileApiImpl(AdvertiserRepository ar, PublisherRepository pr) {
         this.ar = ar;
+        this.pr = pr;
     }
 
     @Override
@@ -31,6 +34,13 @@ public class ProfileApiImpl implements ProfileApi {
         return ar.findById(AdvertiserId)
                 .map(advertiser
                 -> advertiser.getStatus() == Profile.Status.ACTIVE)
+                .orElse(false);
+    }
+
+    @Override
+    public boolean isPublisherActive(Long PublisherId) {
+        return pr.findById(PublisherId)
+                .map(publisher -> publisher.getStatus() == Profile.Status.ACTIVE)
                 .orElse(false);
     }
 
