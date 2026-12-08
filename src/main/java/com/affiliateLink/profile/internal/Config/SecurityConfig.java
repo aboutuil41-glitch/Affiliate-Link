@@ -20,7 +20,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
 
-                        .requestMatchers(HttpMethod.GET, "/test").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/*/participations").hasRole("PUBLISHER")
 
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
 

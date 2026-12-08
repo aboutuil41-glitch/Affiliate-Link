@@ -1,31 +1,38 @@
 package com.affiliateLink.affiliate.internal.services;
 
 import com.affiliateLink.common.exception.BusinessRuleException;
-import com.affiliateLink.common.exception.ResourceNotFoundException;
+import com.affiliateLink.common.exception.ForbiddenException;
+import com.affiliateLink.offer.OfferApi;
 import com.affiliateLink.profile.ProfileApi;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
+@Component
+class Checker {
 
-@Service
-public class Checker {
     private final ProfileApi profileApi;
+    private final OfferApi offerApi;
 
-    Checker(ProfileApi profileApi) {
+    Checker(ProfileApi profileApi, OfferApi offerApi) {
         this.profileApi = profileApi;
+        this.offerApi = offerApi;
     }
 
-    public Long checkPublisher(String subject){
+    Long requirePublisher(String subject) {
         Long id;
-        id = Long.valueOf(subject);
-
-        requireActive(id);
+        try {
+            id = Long.valueOf(subject);
+        } catch (NumberFormatException e) {
+            throw new ForbiddenException("Only publishers can do this");
+        }
+        if (!profileApi.isPublisherActive(id)) {
+            throw new BusinessRuleException("Publisher is not active");
+        }
         return id;
     }
 
-    void requireActive(Long advertiserId) {
-        if (!profileApi.isPublisherActive(advertiserId)) {
-            throw new BusinessRuleException("Publisher is not active: " + advertiserId);
+    void requireActiveCampaign(Long campaignId) {
+        if (!offerApi.isCampaignActive(campaignId)) {
+            throw new BusinessRuleException("Campaign is not active");
         }
     }
 }
-
