@@ -2,6 +2,7 @@ package com.affiliateLink.affiliate.internal.services;
 
 import com.affiliateLink.common.exception.BusinessRuleException;
 import com.affiliateLink.common.exception.ForbiddenException;
+import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.OfferApi;
 import com.affiliateLink.profile.ProfileApi;
 import org.springframework.stereotype.Component;
@@ -34,5 +35,13 @@ class Checker {
         if (!offerApi.isCampaignActive(campaignId)) {
             throw new BusinessRuleException("Campaign is not active");
         }
+    }
+
+    String requireLandingUrl(Long campaignId) {
+        if (!offerApi.isCampaignActive(campaignId)) {
+            throw new ResourceNotFoundException("Link not found");
+        }
+        return offerApi.getLandingUrl(campaignId)
+                .orElseThrow(() -> new ResourceNotFoundException("Link not found"));
     }
 }

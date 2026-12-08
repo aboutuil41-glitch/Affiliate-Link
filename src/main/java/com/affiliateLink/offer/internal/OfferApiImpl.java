@@ -6,6 +6,8 @@ import com.affiliateLink.offer.internal.repositories.CampaignRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -22,6 +24,11 @@ public class OfferApiImpl implements OfferApi {
         return cr.findById(CampaignId)
                 .map(campaign -> campaign.getStatus() == Campaign.Status.ACTIVE)
                 .orElse(false);
+    }
+
+    @Override
+    public Optional<String> getLandingUrl(Long campaignId) {
+        return cr.findById(campaignId).map(c -> c.getOffer().getLandingUrl());
     }
 
 }

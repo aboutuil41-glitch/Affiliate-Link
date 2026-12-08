@@ -10,6 +10,7 @@ spring:
         in-tests: false
 
 app:
+  tracking: { salt: ${TRACKING_SALT}
   admin:
     email: admin@affiliatelink.ma
     password: ${ADMIN_PASSWORD:}
