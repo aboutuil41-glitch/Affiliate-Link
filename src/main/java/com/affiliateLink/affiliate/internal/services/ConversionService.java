@@ -17,7 +17,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -33,25 +35,40 @@ public class ConversionService {
     private final ParticipationRepository participationRepository;
     private final Checker checker;
     private final ConversionMapper conversionMapper;
+    private final BudgetService budgetService;
+    private final CommissionService commissionService;
+    private final TransactionTemplate transactionTemplate;
 
-    public ConversionService(ConversionRepository conversionRepository,
-                             ClickRepository clickRepository,
-                             ParticipationRepository participationRepository,
-                             Checker checker, ConversionMapper conversionMapper) {
+    public ConversionService(ConversionRepository conversionRepository, ClickRepository clickRepository,
+                             ParticipationRepository participationRepository, Checker checker,
+                             ConversionMapper conversionMapper, BudgetService budgetService,
+                             CommissionService commissionService, TransactionTemplate transactionTemplate) {
         this.conversionRepository = conversionRepository;
         this.clickRepository = clickRepository;
         this.participationRepository = participationRepository;
         this.checker = checker;
         this.conversionMapper = conversionMapper;
+        this.budgetService = budgetService;
+        this.commissionService = commissionService;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    // No @Transactional here on purpose: if two identical requests arrive together,
-    // the database refuses the second save and we can still answer 200.
-    // Feature 4 will put the whole thing in one transaction.
     public Result declare(PostbackRequest request, String subject) {
         Long advertiserId = checker.requireAdvertiser(subject);
+        try {
+            // everything inside is ONE transaction: if a step fails, nothing is saved
+            return transactionTemplate.execute(status -> process(request, advertiserId));
+        } catch (DataIntegrityViolationException e) {
+            // the same order arrived twice at the same instant: the first one won
+            Conversion winner = conversionRepository
+                    .findByAdvertiserIdAndOrderId(advertiserId, request.orderId())
+                    .orElseThrow(() -> e);
+            return new Result(conversionMapper.toResponse(winner), false);
+        }
+    }
 
-        // 1. idempotence first: already received? answer 200, create nothing
+    private Result process(PostbackRequest request, Long advertiserId) {
+        // 1. idempotence first
         Optional<Conversion> existing = conversionRepository
                 .findByAdvertiserIdAndOrderId(advertiserId, request.orderId());
         if (existing.isPresent()) {
@@ -65,13 +82,13 @@ public class ConversionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Click not found"));
         CampaignInfo campaign = checker.requireCampaign(participation.getCampaignId());
 
-        // 3. the click must belong to one of the sender's campaigns
+        // 3. only on the advertiser's own campaigns
         if (!campaign.advertiserId().equals(advertiserId)) {
             log.warn("Advertiser {} tried to declare on a campaign of another advertiser", advertiserId);
             throw new ForbiddenException("You can only declare on your own campaigns");
         }
 
-        // 4. the click must be less than 30 days old
+        // 4. less than 30 days old
         if (click.getClickedAt().isBefore(LocalDateTime.now().minusDays(30))) {
             throw new BusinessRuleException("Attribution window exceeded (30 days)");
         }
@@ -81,23 +98,21 @@ public class ConversionService {
             throw new BusinessRuleException("Type does not match the campaign payout model");
         }
 
-        // 6. create the conversion
-        Conversion conversion = new Conversion(advertiserId, campaign.id(), click.getId(),
-                request.orderId(), request.type());
-        try {
-            conversion = conversionRepository.save(conversion);
-        } catch (DataIntegrityViolationException e) {
-            // same order sent at the same time: return the one that won
-            Conversion winner = conversionRepository
-                    .findByAdvertiserIdAndOrderId(advertiserId, request.orderId()).orElseThrow();
-            return new Result(conversionMapper.toResponse(winner), false);
+        // 6. reserve the money (locks the budget row)
+        BigDecimal amount = commissionService.amountFor(campaign, request.orderAmount());
+        if (!budgetService.reserve(campaign, amount)) {
+            throw new BusinessRuleException("Campaign budget is exhausted");
         }
+
+        // 7. save the conversion and its commission (EN_ATTENTE)
+        Conversion conversion = conversionRepository.save(new Conversion(advertiserId, campaign.id(),
+                click.getId(), request.orderId(), request.type()));
+        commissionService.createForConversion(participation, campaign.id(), conversion.getId(), amount);
 
         log.info("Conversion {} created for campaign {}", conversion.getId(), campaign.id());
         return new Result(conversionMapper.toResponse(conversion), true);
     }
 
-    // CPL takes leads. CPA takes sales. CPC takes no postback.
     private boolean typeMatches(String payoutModel, Conversion.Type type) {
         return switch (payoutModel) {
             case "CPL" -> type == Conversion.Type.LEAD;

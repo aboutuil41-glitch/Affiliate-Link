@@ -63,4 +63,13 @@ class Checker {
         return offerApi.getCampaign(campaignId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
     }
+
+    CampaignInfo requireTrackableCampaign(Long campaignId) {
+        CampaignInfo campaign = offerApi.getCampaign(campaignId)
+                .orElseThrow(() -> new ResourceNotFoundException("Link not found"));
+        if (!"ACTIVE".equals(campaign.status())) {
+            throw new ResourceNotFoundException("Link not found");
+        }
+        return campaign;
+    }
 }

@@ -36,6 +36,7 @@ public class OfferApiImpl implements OfferApi {
     public Optional<CampaignInfo> getCampaign(Long campaignId) {
         return cr.findById(campaignId)
                 .map(c -> new CampaignInfo(c.getId(), c.getOffer().getAdvertiserId(),
-                        c.getStatus().name(), c.getPayoutModel().name(), c.getPayoutValue()));
+                        c.getStatus().name(), c.getPayoutModel().name(), c.getPayoutValue(),
+                        c.getBudget(), c.getOffer().getLandingUrl()));
     }
 }
