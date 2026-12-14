@@ -24,7 +24,7 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/r/*").permitAll()
 
-                        .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/*/participations").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/*/participations").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
 

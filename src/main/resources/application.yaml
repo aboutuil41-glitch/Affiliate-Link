@@ -10,7 +10,6 @@ spring:
         in-tests: false
 
 app:
-  tracking: { salt: ${TRACKING_SALT}
   admin:
     email: admin@affiliatelink.ma
     password: ${ADMIN_PASSWORD:}
@@ -18,3 +17,5 @@ app:
     secret: ${JWT_SECRET}
     access-expiration-seconds: 900
     refresh-expiration-days: 7
+  tracking:
+    salt: ${TRACKING_SALT}
