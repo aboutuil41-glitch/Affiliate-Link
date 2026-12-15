@@ -7,6 +7,7 @@ import com.affiliateLink.offer.internal.repositories.CampaignRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 
@@ -38,5 +39,10 @@ public class OfferApiImpl implements OfferApi {
                 .map(c -> new CampaignInfo(c.getId(), c.getOffer().getAdvertiserId(),
                         c.getStatus().name(), c.getPayoutModel().name(), c.getPayoutValue(),
                         c.getBudget(), c.getOffer().getLandingUrl()));
+    }
+
+    @Override
+    public List<Long> getCampaignIdsOf(Long advertiserId) {
+        return cr.findByOfferAdvertiserId(advertiserId).stream().map(Campaign::getId).toList();
     }
 }

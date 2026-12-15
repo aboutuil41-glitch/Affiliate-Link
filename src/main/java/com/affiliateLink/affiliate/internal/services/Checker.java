@@ -8,6 +8,8 @@ import com.affiliateLink.offer.OfferApi;
 import com.affiliateLink.profile.ProfileApi;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 class Checker {
 
@@ -80,4 +82,10 @@ class Checker {
             throw new ForbiddenException("Invalid account");
         }
     }
+
+    List<Long> campaignIdsOf(Long advertiserId) {
+        return offerApi.getCampaignIdsOf(advertiserId);
+    }
+
+
 }
