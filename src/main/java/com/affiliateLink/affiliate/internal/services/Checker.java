@@ -72,4 +72,12 @@ class Checker {
         }
         return campaign;
     }
+
+    Long idOf(String subject) {
+        try {
+            return Long.valueOf(subject);
+        } catch (NumberFormatException e) {
+            throw new ForbiddenException("Invalid account");
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.affiliateLink.affiliate.internal.entities;
 
+import com.affiliateLink.common.exception.BusinessRuleException;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -55,5 +56,22 @@ public class Commission {
         this.clickId = clickId;
         this.conversionId = conversionId;
         this.amount = amount;
+    }
+
+    public void validate() {
+        requirePending();
+        this.status = Status.VALIDEE;
+    }
+
+    public void refuse(String reason) {
+        requirePending();
+        this.status = Status.REFUSEE;
+        this.reason = reason;
+    }
+
+    private void requirePending() {
+        if (status != Status.EN_ATTENTE) {
+            throw new BusinessRuleException("Commission is already " + status + ", it can't change anymore");
+        }
     }
 }

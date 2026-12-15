@@ -46,4 +46,9 @@ public class BudgetService {
             return budgetRepository.findForUpdate(campaign.id()).orElseThrow();
         });
     }
+
+    public void release(Long campaignId, BigDecimal amount) {
+        CampaignBudget budget = budgetRepository.findForUpdate(campaignId).orElseThrow();
+        budget.release(amount);
+    }
 }

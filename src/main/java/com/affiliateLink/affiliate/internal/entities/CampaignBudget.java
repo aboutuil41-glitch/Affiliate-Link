@@ -32,4 +32,8 @@ public class CampaignBudget {
     public void spend(BigDecimal amount) {
         this.spent = spent.add(amount);
     }
+
+    public void release(BigDecimal amount) {
+        this.spent = spent.subtract(amount);
+    }
 }

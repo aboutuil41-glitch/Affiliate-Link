@@ -1,14 +1,22 @@
 package com.affiliateLink.affiliate.internal.services;
 
+import com.affiliateLink.affiliate.internal.dto.CommissionResponse;
+import com.affiliateLink.affiliate.internal.dto.DecisionRequest;
 import com.affiliateLink.affiliate.internal.entities.Click;
 import com.affiliateLink.affiliate.internal.entities.Commission;
 import com.affiliateLink.affiliate.internal.entities.Participation;
+import com.affiliateLink.affiliate.internal.mappers.CommissionMapper;
 import com.affiliateLink.affiliate.internal.repositories.CommissionRepository;
 import com.affiliateLink.common.exception.BadRequestException;
+import com.affiliateLink.common.exception.ForbiddenException;
+import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.CampaignInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -21,10 +29,14 @@ public class CommissionService {
 
     private final CommissionRepository commissionRepository;
     private final BudgetService budgetService;
+    private final Checker checker;
+    private final CommissionMapper commissionMapper;
 
-    public CommissionService(CommissionRepository commissionRepository, BudgetService budgetService) {
+    public CommissionService(CommissionRepository commissionRepository, BudgetService budgetService, Checker checker, CommissionMapper commissionMapper) {
         this.commissionRepository = commissionRepository;
         this.budgetService = budgetService;
+        this.checker = checker;
+        this.commissionMapper = commissionMapper;
     }
 
     // How much is this result worth?
@@ -55,5 +67,38 @@ public class CommissionService {
                                     Long conversionId, BigDecimal amount) {
         commissionRepository.save(new Commission(participation.getPublisherId(), participation.getId(),
                 campaignId, null, conversionId, amount));
+    }
+
+    @Transactional
+    public CommissionResponse decide(Long id, DecisionRequest request, String subject) {
+        Commission commission = commissionRepository.findForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Commission not found"));
+
+        Long advertiserId = checker.requireAdvertiser(subject);
+        CampaignInfo campaign = checker.requireCampaign(commission.getCampaignId());
+        if (!campaign.advertiserId().equals(advertiserId)) {
+            log.warn("Advertiser {} tried to decide on a commission of another advertiser", advertiserId);
+            throw new ForbiddenException("This is not your campaign");
+        }
+
+        if (request.decision() == DecisionRequest.Decision.VALIDER) {
+            commission.validate();
+        } else {
+            if (request.reason() == null || request.reason().isBlank()) {
+                throw new BadRequestException("A reason is required to refuse a commission");
+            }
+            commission.refuse(request.reason().trim());
+            budgetService.release(commission.getCampaignId(), commission.getAmount());
+        }
+
+        log.info("Commission {} is now {}", id, commission.getStatus());
+        return commissionMapper.toResponse(commission);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CommissionResponse> listForPublisher(String subject, Pageable pageable) {
+        Long publisherId = checker.idOf(subject);
+        return commissionRepository.findByPublisherId(publisherId, pageable)
+                .map(commissionMapper::toResponse);
     }
 }

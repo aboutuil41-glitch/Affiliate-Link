@@ -20,6 +20,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/commissions/*").hasRole("ADVERTISER")
+
                         .requestMatchers(HttpMethod.POST, "/api/v1/postbacks").hasRole("ADVERTISER")
 
                         .requestMatchers(HttpMethod.GET, "/r/*").permitAll()
