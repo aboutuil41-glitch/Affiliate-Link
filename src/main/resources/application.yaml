@@ -19,3 +19,5 @@ app:
     refresh-expiration-days: 7
   tracking:
     salt: ${TRACKING_SALT}
+  rate-limit:
+    postbacks-per-minute: ${POSTBACK_LIMIT:60}
