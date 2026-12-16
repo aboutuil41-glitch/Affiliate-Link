@@ -89,7 +89,6 @@ public class AuthService {
         return user;
     }
 
-    // Same error for a wrong email and a wrong password
     private UnauthorizedException invalidCredentials() {
         log.warn("Login failed: invalid credentials");
         return new UnauthorizedException("Invalid email or password");

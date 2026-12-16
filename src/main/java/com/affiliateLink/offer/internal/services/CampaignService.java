@@ -4,6 +4,7 @@ import com.affiliateLink.common.exception.BadRequestException;
 import com.affiliateLink.common.exception.BusinessRuleException;
 import com.affiliateLink.common.exception.ForbiddenException;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
+import com.affiliateLink.offer.CampaignMiseEnPause;
 import com.affiliateLink.offer.internal.dto.CampaignRequest;
 import com.affiliateLink.offer.internal.dto.CampaignResponse;
 import com.affiliateLink.offer.internal.entities.Campaign;
@@ -13,6 +14,7 @@ import com.affiliateLink.offer.internal.repositories.CampaignRepository;
 import com.affiliateLink.offer.internal.repositories.OfferRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,16 +32,18 @@ public class CampaignService {
     private final OfferRepository offerRepository;
     private final AdvertiserChecker advertiserChecker;
     private final CampaignMapper campaignMapper;
+    private final ApplicationEventPublisher events;
 
     public CampaignService(CampaignRepository campaignRepository, OfferRepository offerRepository,
-                           AdvertiserChecker advertiserChecker, CampaignMapper campaignMapper) {
+                           AdvertiserChecker advertiserChecker, CampaignMapper campaignMapper,
+                           ApplicationEventPublisher events) {
         this.campaignRepository = campaignRepository;
         this.offerRepository = offerRepository;
         this.advertiserChecker = advertiserChecker;
         this.campaignMapper = campaignMapper;
+        this.events = events;
     }
 
-    // subject = the account id, read from the token
     @Transactional
     public CampaignResponse create(Long offerId, CampaignRequest request, String subject) {
         Offer offer = offerRepository.findById(offerId)
@@ -79,6 +83,11 @@ public class CampaignService {
             throw e;
         }
 
+        // The campaign stopped: its participations must stop too
+        if (target == Campaign.Status.PAUSED || target == Campaign.Status.ENDED) {
+            events.publishEvent(new CampaignMiseEnPause(campaignId));
+        }
+
         // One active campaign per offer: pause the previous one
         if (target == Campaign.Status.ACTIVE) {
             campaignRepository
@@ -86,7 +95,7 @@ public class CampaignService {
                     .stream()
                     .filter(other -> !other.getId().equals(campaign.getId()))
                     .forEach(other -> {
-                        other.changeStatus(Campaign.Status.PAUSED);
+                        pause(other);
                         log.info("Campaign {} paused because campaign {} was activated",
                                 other.getId(), campaignId);
                     });
@@ -100,9 +109,20 @@ public class CampaignService {
         List<Campaign> active = campaignRepository
                 .findByOfferAdvertiserIdAndStatus(advertiserId, Campaign.Status.ACTIVE);
 
-        active.forEach(c -> c.changeStatus(Campaign.Status.PAUSED));
+        active.forEach(this::pause);
 
         log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), advertiserId);
+    }
+
+    // Called by the BudgetEpuise listener. Safe to call twice: it does nothing if not active.
+    @Transactional
+    public void pauseBecauseBudgetIsEmpty(Long campaignId) {
+        campaignRepository.findById(campaignId)
+                .filter(c -> c.getStatus() == Campaign.Status.ACTIVE)
+                .ifPresent(c -> {
+                    pause(c);
+                    log.info("Campaign {} paused: budget exhausted", campaignId);
+                });
     }
 
     public List<CampaignResponse> list(Campaign.Status status) {
@@ -110,6 +130,12 @@ public class CampaignService {
                 ? campaignRepository.findAll()
                 : campaignRepository.findByStatus(status);
         return campaigns.stream().map(campaignMapper::toResponse).toList();
+    }
+
+    // Pause one campaign and tell the other modules
+    private void pause(Campaign campaign) {
+        campaign.changeStatus(Campaign.Status.PAUSED);
+        events.publishEvent(new CampaignMiseEnPause(campaign.getId()));
     }
 
     private void validate(CampaignRequest r) {

@@ -54,4 +54,10 @@ public class ParticipationService {
     private String generateCode() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 10);
     }
+
+    @Transactional
+    public void deactivateAllFor(Long campaignId) {
+        int count = participationRepository.deactivateByCampaignId(campaignId);
+        log.info("{} participation(s) deactivated for campaign {}", count, campaignId);
+    }
 }
