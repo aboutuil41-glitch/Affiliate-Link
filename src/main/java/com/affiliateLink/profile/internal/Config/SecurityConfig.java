@@ -19,6 +19,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        
+                        .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/publishers/me/**").hasRole("PUBLISHER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/advertisers/me/**", "/api/v1/campaigns/*/performance").hasRole("ADVERTISER")

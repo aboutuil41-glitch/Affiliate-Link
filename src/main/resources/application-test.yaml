@@ -1,0 +1,11 @@
+app:
+  admin:
+    password: ""
+  jwt:
+    secret: test-only-secret-not-for-production-use-1234567890
+  tracking:
+    salt: test-salt
+
+logging:
+  level:
+    com.affiliateLink: INFO

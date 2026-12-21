@@ -1,0 +1,13 @@
+app:
+  admin:
+    password: ${ADMIN_PASSWORD:dev-admin-password-123}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-key-not-real-0123456789abcdef}
+  tracking:
+    salt: ${TRACKING_SALT:dev-only-salt}
+
+logging:
+  file:
+    name: logs/affiliatelink.log
+  level:
+    com.affiliateLink: DEBUG

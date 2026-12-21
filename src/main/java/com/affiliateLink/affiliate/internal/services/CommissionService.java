@@ -60,6 +60,7 @@ public class CommissionService {
         }
         commissionRepository.save(new Commission(participation.getPublisherId(), participation.getId(),
                 campaign.id(), click.getId(), null, amount));
+        log.info("Commission created: {} MAD for campaign {}", amount, campaign.id());
     }
 
     // CPL and CPA: the budget was already reserved by the caller
@@ -67,6 +68,7 @@ public class CommissionService {
                                     Long conversionId, BigDecimal amount) {
         commissionRepository.save(new Commission(participation.getPublisherId(), participation.getId(),
                 campaignId, null, conversionId, amount));
+        log.info("Commission created: {} MAD for campaign {}", amount, campaignId);
     }
 
     @Transactional

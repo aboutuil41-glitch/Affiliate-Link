@@ -1,6 +1,8 @@
 spring:
   application:
     name: AffiliateLinkApplication
+  profiles:
+    default: dev
   jpa:
     hibernate:
       ddl-auto: validate
@@ -12,12 +14,32 @@ spring:
 app:
   admin:
     email: admin@affiliatelink.ma
-    password: ${ADMIN_PASSWORD:}
   jwt:
-    secret: ${JWT_SECRET}
     access-expiration-seconds: 900
     refresh-expiration-days: 7
-  tracking:
-    salt: ${TRACKING_SALT}
-  rate-limit:
+  affiliate:
+    attribution-window-days: 30
+    billable-click-gap-minutes: 10
     postbacks-per-minute: ${POSTBACK_LIMIT:60}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+      roles: ADMIN
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: AffiliateLink
+    description: Affiliate platform that connects advertisers and publishers
+    contact: your-email@example.com
+    developer: Your Name
