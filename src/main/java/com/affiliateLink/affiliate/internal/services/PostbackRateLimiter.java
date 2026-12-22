@@ -1,6 +1,5 @@
 package com.affiliateLink.affiliate.internal.services;
 
-import com.affiliateLink.affiliate.internal.config.AffiliateProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -16,9 +15,8 @@ public class PostbackRateLimiter {
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
     private final int limit;
 
-    public PostbackRateLimiter(AffiliateProperties properties) {
-        this.limit = properties.postbacksPerMinute();
-
+    public PostbackRateLimiter(@Value("${app.rate-limit.postbacks-per-minute}") int limit) {
+        this.limit = limit;
     }
 
     // Returns 0 if the request is allowed, otherwise the seconds to wait

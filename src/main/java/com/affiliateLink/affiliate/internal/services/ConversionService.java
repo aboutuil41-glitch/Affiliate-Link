@@ -1,6 +1,5 @@
 package com.affiliateLink.affiliate.internal.services;
 
-import com.affiliateLink.affiliate.internal.config.AffiliateProperties;
 import com.affiliateLink.affiliate.internal.dto.ConversionResponse;
 import com.affiliateLink.affiliate.internal.dto.PostbackRequest;
 import com.affiliateLink.affiliate.internal.entities.Click;
@@ -39,13 +38,11 @@ public class ConversionService {
     private final BudgetService budgetService;
     private final CommissionService commissionService;
     private final TransactionTemplate transactionTemplate;
-    private final AffiliateProperties properties;
 
     public ConversionService(ConversionRepository conversionRepository, ClickRepository clickRepository,
                              ParticipationRepository participationRepository, Checker checker,
                              ConversionMapper conversionMapper, BudgetService budgetService,
-                             CommissionService commissionService, TransactionTemplate transactionTemplate,
-                             AffiliateProperties properties) {
+                             CommissionService commissionService, TransactionTemplate transactionTemplate) {
         this.conversionRepository = conversionRepository;
         this.clickRepository = clickRepository;
         this.participationRepository = participationRepository;
@@ -54,7 +51,6 @@ public class ConversionService {
         this.budgetService = budgetService;
         this.commissionService = commissionService;
         this.transactionTemplate = transactionTemplate;
-        this.properties = properties;
     }
 
     public Result declare(PostbackRequest request, String subject) {
@@ -76,59 +72,44 @@ public class ConversionService {
         Optional<Conversion> existing = conversionRepository
                 .findByAdvertiserIdAndOrderId(advertiserId, request.orderId());
         if (existing.isPresent()) {
-            log.info("Postback duplicate: order {} already received (advertiser {})",
-                    request.orderId(), advertiserId);
             return new Result(conversionMapper.toResponse(existing.get()), false);
         }
 
         // 2. the click must exist
         Click click = clickRepository.findByClickId(request.clickId())
-                .orElseThrow(() -> {
-                    log.warn("Postback refused: CLIC_INCONNU, order {} (advertiser {})",
-                            request.orderId(), advertiserId);
-                    return new ResourceNotFoundException("Click not found");
-                });
+                .orElseThrow(() -> new ResourceNotFoundException("Click not found"));
         Participation participation = participationRepository.findById(click.getParticipationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Click not found"));
         CampaignInfo campaign = checker.requireCampaign(participation.getCampaignId());
 
         // 3. only on the advertiser's own campaigns
         if (!campaign.advertiserId().equals(advertiserId)) {
-            log.warn("Postback refused: AUTRE_MARQUE, order {} (advertiser {}, campaign {})",
-                    request.orderId(), advertiserId, campaign.id());
+            log.warn("Advertiser {} tried to declare on a campaign of another advertiser", advertiserId);
             throw new ForbiddenException("You can only declare on your own campaigns");
         }
 
-        // 4. inside the attribution window
-        if (click.getClickedAt().isBefore(LocalDateTime.now().minusDays(properties.attributionWindowDays()))) {
-            log.warn("Postback refused: FENETRE_DEPASSEE, order {} (campaign {})",
-                    request.orderId(), campaign.id());
-            throw new BusinessRuleException(
-                    "Attribution window exceeded (" + properties.attributionWindowDays() + " days)");
+        // 4. less than 30 days old
+        if (click.getClickedAt().isBefore(LocalDateTime.now().minusDays(30))) {
+            throw new BusinessRuleException("Attribution window exceeded (30 days)");
         }
 
         // 5. the type must match the campaign model
         if (!typeMatches(campaign.payoutModel(), request.type())) {
-            log.warn("Postback refused: TYPE_INCOMPATIBLE, order {} (campaign {}, model {})",
-                    request.orderId(), campaign.id(), campaign.payoutModel());
             throw new BusinessRuleException("Type does not match the campaign payout model");
         }
 
-        // 6. reserve the money
+        // 6. reserve the money (locks the budget row)
         BigDecimal amount = commissionService.amountFor(campaign, request.orderAmount());
         if (!budgetService.reserve(campaign, amount)) {
-            log.warn("Postback refused: BUDGET_EPUISE, order {} (campaign {})",
-                    request.orderId(), campaign.id());
             throw new BusinessRuleException("Campaign budget is exhausted");
         }
 
-        // 7. save the conversion and its commission
+        // 7. save the conversion and its commission (EN_ATTENTE)
         Conversion conversion = conversionRepository.save(new Conversion(advertiserId, campaign.id(),
                 click.getId(), request.orderId(), request.type()));
         commissionService.createForConversion(participation, campaign.id(), conversion.getId(), amount);
 
-        log.info("Postback accepted: conversion {} for order {} (campaign {}, amount {})",
-                conversion.getId(), request.orderId(), campaign.id(), amount);
+        log.info("Conversion {} created for campaign {}", conversion.getId(), campaign.id());
         return new Result(conversionMapper.toResponse(conversion), true);
     }
 
