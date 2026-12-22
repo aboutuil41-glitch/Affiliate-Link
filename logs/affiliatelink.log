@@ -1,0 +1,57 @@
+2026-12-21T11:45:57.294+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] c.a.AffiliateLinkApplication             : Starting AffiliateLinkApplication using Java 17.0.12 with PID 9320 (C:\Users\pc\Documents\java-bootcamp\AffiliateLinkApplication\AffiliateLinkApplication\target\classes started by pc in C:\Users\pc\Documents\java-bootcamp\AffiliateLinkApplication\AffiliateLinkApplication)
+2026-12-21T11:45:57.296+01:00 DEBUG 9320 --- [AffiliateLinkApplication] [main] c.a.AffiliateLinkApplication             : Running with Spring Boot v4.1.1, Spring v7.0.9
+2026-12-21T11:45:57.297+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] c.a.AffiliateLinkApplication             : No active profile set, falling back to 1 default profile: "dev"
+2026-12-21T11:45:57.353+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] .s.b.d.c.l.DockerComposeLifecycleManager : Using Docker Compose file C:\Users\pc\Documents\java-bootcamp\AffiliateLinkApplication\AffiliateLinkApplication\compose.yaml
+2026-12-21T11:45:58.445+01:00  INFO 9320 --- [AffiliateLinkApplication] [OutputReader-stderr] o.s.boot.docker.compose.core.DockerCli   :  Container affiliatelinkapplication-mysql-1 Starting 
+2026-12-21T11:45:58.892+01:00  INFO 9320 --- [AffiliateLinkApplication] [OutputReader-stderr] o.s.boot.docker.compose.core.DockerCli   :  Container affiliatelinkapplication-mysql-1 Started 
+2026-12-21T11:45:58.893+01:00  INFO 9320 --- [AffiliateLinkApplication] [OutputReader-stderr] o.s.boot.docker.compose.core.DockerCli   :  Container affiliatelinkapplication-mysql-1 Waiting 
+2026-12-21T11:45:59.399+01:00  INFO 9320 --- [AffiliateLinkApplication] [OutputReader-stderr] o.s.boot.docker.compose.core.DockerCli   :  Container affiliatelinkapplication-mysql-1 Healthy 
+2026-12-21T11:46:01.350+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-21T11:46:01.417+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 60 ms. Found 12 JPA repository interfaces.
+2026-12-21T11:46:01.938+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-21T11:46:01.950+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-21T11:46:01.950+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-21T11:46:01.997+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1284 ms
+2026-12-21T11:46:02.102+01:00 DEBUG 9320 --- [AffiliateLinkApplication] [main] c.a.p.internal.Config.JwtAuthFilter      : Filter 'jwtAuthFilter' configured for use
+2026-12-21T11:46:02.527+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:49267/AffiliateLink (MySQL 26.7)
+2026-12-21T11:46:02.582+01:00  WARN 9320 --- [AffiliateLinkApplication] [main] o.f.c.internal.database.base.Database    : Using MySQL 26.7 which is newer than the version Flyway has been verified with. The latest verified version of MySQL is 9.4.
+2026-12-21T11:46:02.631+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.f.core.internal.command.DbValidate     : Successfully validated 8 migrations (execution time 00:00.037s)
+2026-12-21T11:46:02.648+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.f.core.internal.command.DbMigrate      : Current version of schema `AffiliateLink`: 8
+2026-12-21T11:46:02.652+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.f.core.internal.command.DbMigrate      : Schema `AffiliateLink` is up to date. No migration necessary.
+2026-12-21T11:46:02.735+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-21T11:46:02.814+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-12-21T11:46:03.150+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-21T11:46:03.179+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-21T11:46:03.240+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@496c6d94
+2026-12-21T11:46:03.242+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-21T11:46:03.296+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://127.0.0.1:49267/AffiliateLink]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 26.7
+	Default catalog/schema: AffiliateLink/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-21T11:46:04.338+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-21T11:46:04.377+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-21T11:46:04.470+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-21T11:46:05.340+01:00  WARN 9320 --- [AffiliateLinkApplication] [main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-21T11:46:05.422+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name userDetailService
+2026-12-21T11:46:05.893+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 3 endpoints beneath base path '/actuator'
+2026-12-21T11:46:05.953+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-12-21T11:46:05.961+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] o.s.s.config.TaskSchedulerRouter         : No TaskScheduler/ScheduledExecutorService bean found for scheduled processing
+2026-12-21T11:46:05.967+01:00  INFO 9320 --- [AffiliateLinkApplication] [main] c.a.AffiliateLinkApplication             : Started AffiliateLinkApplication in 9.128 seconds (process running for 9.517)
+2026-12-21T12:51:17.022+01:00  WARN 9320 --- [AffiliateLinkApplication] [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=14m42s918ms276µs900ns).
+2026-12-21T14:33:51.932+01:00  WARN 9320 --- [AffiliateLinkApplication] [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=11m3s499ms896µs900ns).
+2026-12-21T16:33:54.882+01:00  WARN 9320 --- [AffiliateLinkApplication] [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=15m1s323ms815µs700ns).
+2026-12-21T18:05:17.174+01:00  WARN 9320 --- [AffiliateLinkApplication] [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=5m51s24ms923µs900ns).
+2026-12-21T18:46:09.049+01:00  INFO 9320 --- [AffiliateLinkApplication] [SpringApplicationShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-21T18:46:10.359+01:00  INFO 9320 --- [AffiliateLinkApplication] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+2026-12-21T18:46:11.655+01:00  INFO 9320 --- [AffiliateLinkApplication] [SpringApplicationShutdownHook] .s.m.e.c.DefaultEventPublicationRegistry : No publications outstanding!
+2026-12-21T18:46:11.668+01:00  INFO 9320 --- [AffiliateLinkApplication] [SpringApplicationShutdownHook] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-21T18:46:11.678+01:00  INFO 9320 --- [AffiliateLinkApplication] [SpringApplicationShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-21T18:46:11.688+01:00  INFO 9320 --- [AffiliateLinkApplication] [SpringApplicationShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
