@@ -12,6 +12,7 @@ import com.affiliateLink.offer.internal.entities.Offer;
 import com.affiliateLink.offer.internal.mappers.CampaignMapper;
 import com.affiliateLink.offer.internal.repositories.CampaignRepository;
 import com.affiliateLink.offer.internal.repositories.OfferRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,15 +34,17 @@ public class CampaignService {
     private final AdvertiserChecker advertiserChecker;
     private final CampaignMapper campaignMapper;
     private final ApplicationEventPublisher events;
+    private final MeterRegistry meters;
 
     public CampaignService(CampaignRepository campaignRepository, OfferRepository offerRepository,
                            AdvertiserChecker advertiserChecker, CampaignMapper campaignMapper,
-                           ApplicationEventPublisher events) {
+                           ApplicationEventPublisher events, MeterRegistry meters) {
         this.campaignRepository = campaignRepository;
         this.offerRepository = offerRepository;
         this.advertiserChecker = advertiserChecker;
         this.campaignMapper = campaignMapper;
         this.events = events;
+        this.meters = meters;
     }
 
     @Transactional
@@ -110,6 +113,7 @@ public class CampaignService {
                 .findByOfferAdvertiserIdAndStatus(advertiserId, Campaign.Status.ACTIVE);
 
         active.forEach(this::pause);
+        meters.counter("affiliate.campagnes.pauses", "cause", "advertiser_suspendu").increment(active.size());
 
         log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), advertiserId);
     }
@@ -121,6 +125,7 @@ public class CampaignService {
                 .filter(c -> c.getStatus() == Campaign.Status.ACTIVE)
                 .ifPresent(c -> {
                     pause(c);
+                    meters.counter("affiliate.campagnes.pauses", "cause", "budget_epuise").increment();
                     log.info("Campaign {} paused: budget exhausted", campaignId);
                 });
     }

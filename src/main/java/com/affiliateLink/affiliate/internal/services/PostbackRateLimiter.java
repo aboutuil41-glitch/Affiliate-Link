@@ -1,7 +1,7 @@
 package com.affiliateLink.affiliate.internal.services;
 
 import com.affiliateLink.affiliate.internal.config.AffiliateProperties;
-import org.springframework.beans.factory.annotation.Value;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,10 +15,11 @@ public class PostbackRateLimiter {
 
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
     private final int limit;
+    private final MeterRegistry meters;
 
-    public PostbackRateLimiter(AffiliateProperties properties) {
+    public PostbackRateLimiter(AffiliateProperties properties, MeterRegistry meters) {
         this.limit = properties.postbacksPerMinute();
-
+        this.meters = meters;
     }
 
     // Returns 0 if the request is allowed, otherwise the seconds to wait
@@ -37,6 +38,9 @@ public class PostbackRateLimiter {
             }
             return new Window(window.start(), window.count() + 1);
         });
+        if (wait[0] > 0) {
+            meters.counter("affiliate.postbacks.limites").increment();
+        }
         return wait[0];
     }
 }

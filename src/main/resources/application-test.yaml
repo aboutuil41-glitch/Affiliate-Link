@@ -1,3 +1,8 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+
 app:
   admin:
     password: ""

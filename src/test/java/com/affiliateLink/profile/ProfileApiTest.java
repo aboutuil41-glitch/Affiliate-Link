@@ -1,5 +1,6 @@
 package com.affiliateLink.profile;
 
+import com.affiliateLink.AbstractMySqlIT;
 import com.affiliateLink.profile.internal.entities.Publisher;
 import com.affiliateLink.profile.internal.repositories.PublisherRepository;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-class ProfileApiTest {
+class ProfileApiTest extends AbstractMySqlIT {
 
     @Autowired MockMvc mockMvc;
     @Autowired PublisherRepository publisherRepository;

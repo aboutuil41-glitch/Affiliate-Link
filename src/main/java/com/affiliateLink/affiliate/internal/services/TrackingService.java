@@ -7,6 +7,7 @@ import com.affiliateLink.affiliate.internal.repositories.ClickRepository;
 import com.affiliateLink.affiliate.internal.repositories.ParticipationRepository;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.CampaignInfo;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,12 +31,13 @@ public class TrackingService {
     private final CommissionService commissionService;
     private final String salt;
     private final AffiliateProperties properties;
+    private final MeterRegistry meters;
     private static final Logger log = LoggerFactory.getLogger(TrackingService.class);
 
 
     public TrackingService(ParticipationRepository participationRepository,
                            ClickRepository clickRepository, Checker checker,
-                           CommissionService commissionService, AffiliateProperties properties,
+                           CommissionService commissionService, AffiliateProperties properties, MeterRegistry meters,
                            @Value("${app.tracking.salt}") String salt) {
         this.participationRepository = participationRepository;
         this.clickRepository = clickRepository;
@@ -43,6 +45,7 @@ public class TrackingService {
         this.commissionService = commissionService;
         this.salt = salt;
         this.properties = properties;
+        this.meters = meters;
     }
 
     // Returns the url to redirect to
@@ -67,6 +70,7 @@ public class TrackingService {
         boolean billable = !recent;
 
         Click click = clickRepository.save(new Click(participation.getId(), clickId, ipHash, billable));
+        meters.counter("affiliate.clics", "facturable", String.valueOf(billable)).increment();
         log.debug("Click {} recorded (billable={}, participation {})", clickId, billable, participation.getId());
 
         // CPC: only a billable click earns a commission

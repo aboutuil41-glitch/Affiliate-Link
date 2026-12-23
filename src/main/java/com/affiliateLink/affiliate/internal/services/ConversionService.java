@@ -14,6 +14,8 @@ import com.affiliateLink.common.exception.BusinessRuleException;
 import com.affiliateLink.common.exception.ForbiddenException;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.CampaignInfo;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,12 +42,13 @@ public class ConversionService {
     private final CommissionService commissionService;
     private final TransactionTemplate transactionTemplate;
     private final AffiliateProperties properties;
+    private final ObservationRegistry observations;
 
     public ConversionService(ConversionRepository conversionRepository, ClickRepository clickRepository,
                              ParticipationRepository participationRepository, Checker checker,
                              ConversionMapper conversionMapper, BudgetService budgetService,
                              CommissionService commissionService, TransactionTemplate transactionTemplate,
-                             AffiliateProperties properties) {
+                             AffiliateProperties properties, ObservationRegistry observations) {
         this.conversionRepository = conversionRepository;
         this.clickRepository = clickRepository;
         this.participationRepository = participationRepository;
@@ -55,13 +58,26 @@ public class ConversionService {
         this.commissionService = commissionService;
         this.transactionTemplate = transactionTemplate;
         this.properties = properties;
+        this.observations = observations;
     }
 
+    // One observation = one timer (affiliate.postbacks) + one span in the trace
     public Result declare(PostbackRequest request, String subject) {
+        Observation postback = Observation.createNotStarted("affiliate.postbacks", observations)
+                .lowCardinalityKeyValue("resultat", "refuse")
+                .lowCardinalityKeyValue("raison", "AUCUNE");
+        return postback.observe(() -> {
+            Result result = save(request, subject, postback);
+            postback.lowCardinalityKeyValue("resultat", result.created() ? "accepte" : "doublon");
+            return result;
+        });
+    }
+
+    private Result save(PostbackRequest request, String subject, Observation postback) {
         Long advertiserId = checker.requireAdvertiser(subject);
         try {
             // everything inside is ONE transaction: if a step fails, nothing is saved
-            return transactionTemplate.execute(status -> process(request, advertiserId));
+            return transactionTemplate.execute(status -> process(request, advertiserId, postback));
         } catch (DataIntegrityViolationException e) {
             // the same order arrived twice at the same instant: the first one won
             Conversion winner = conversionRepository
@@ -71,7 +87,7 @@ public class ConversionService {
         }
     }
 
-    private Result process(PostbackRequest request, Long advertiserId) {
+    private Result process(PostbackRequest request, Long advertiserId, Observation postback) {
         // 1. idempotence first
         Optional<Conversion> existing = conversionRepository
                 .findByAdvertiserIdAndOrderId(advertiserId, request.orderId());
@@ -84,6 +100,7 @@ public class ConversionService {
         // 2. the click must exist
         Click click = clickRepository.findByClickId(request.clickId())
                 .orElseThrow(() -> {
+                    postback.lowCardinalityKeyValue("raison", "CLIC_INCONNU");
                     log.warn("Postback refused: CLIC_INCONNU, order {} (advertiser {})",
                             request.orderId(), advertiserId);
                     return new ResourceNotFoundException("Click not found");
@@ -94,6 +111,7 @@ public class ConversionService {
 
         // 3. only on the advertiser's own campaigns
         if (!campaign.advertiserId().equals(advertiserId)) {
+            postback.lowCardinalityKeyValue("raison", "AUTRE_MARQUE");
             log.warn("Postback refused: AUTRE_MARQUE, order {} (advertiser {}, campaign {})",
                     request.orderId(), advertiserId, campaign.id());
             throw new ForbiddenException("You can only declare on your own campaigns");
@@ -101,6 +119,7 @@ public class ConversionService {
 
         // 4. inside the attribution window
         if (click.getClickedAt().isBefore(LocalDateTime.now().minusDays(properties.attributionWindowDays()))) {
+            postback.lowCardinalityKeyValue("raison", "FENETRE_DEPASSEE");
             log.warn("Postback refused: FENETRE_DEPASSEE, order {} (campaign {})",
                     request.orderId(), campaign.id());
             throw new BusinessRuleException(
@@ -109,6 +128,7 @@ public class ConversionService {
 
         // 5. the type must match the campaign model
         if (!typeMatches(campaign.payoutModel(), request.type())) {
+            postback.lowCardinalityKeyValue("raison", "TYPE_INCOMPATIBLE");
             log.warn("Postback refused: TYPE_INCOMPATIBLE, order {} (campaign {}, model {})",
                     request.orderId(), campaign.id(), campaign.payoutModel());
             throw new BusinessRuleException("Type does not match the campaign payout model");
@@ -117,6 +137,7 @@ public class ConversionService {
         // 6. reserve the money
         BigDecimal amount = commissionService.amountFor(campaign, request.orderAmount());
         if (!budgetService.reserve(campaign, amount)) {
+            postback.lowCardinalityKeyValue("raison", "BUDGET_EPUISE");
             log.warn("Postback refused: BUDGET_EPUISE, order {} (campaign {})",
                     request.orderId(), campaign.id());
             throw new BusinessRuleException("Campaign budget is exhausted");
@@ -125,7 +146,7 @@ public class ConversionService {
         // 7. save the conversion and its commission
         Conversion conversion = conversionRepository.save(new Conversion(advertiserId, campaign.id(),
                 click.getId(), request.orderId(), request.type()));
-        commissionService.createForConversion(participation, campaign.id(), conversion.getId(), amount);
+        commissionService.createForConversion(participation, campaign, conversion.getId(), amount);
 
         log.info("Postback accepted: conversion {} for order {} (campaign {}, amount {})",
                 conversion.getId(), request.orderId(), campaign.id(), amount);

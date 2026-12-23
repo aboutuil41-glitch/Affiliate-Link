@@ -11,6 +11,7 @@ import com.affiliateLink.common.exception.BadRequestException;
 import com.affiliateLink.common.exception.ForbiddenException;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.CampaignInfo;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -31,12 +32,14 @@ public class CommissionService {
     private final BudgetService budgetService;
     private final Checker checker;
     private final CommissionMapper commissionMapper;
+    private final MeterRegistry meters;
 
-    public CommissionService(CommissionRepository commissionRepository, BudgetService budgetService, Checker checker, CommissionMapper commissionMapper) {
+    public CommissionService(CommissionRepository commissionRepository, BudgetService budgetService, Checker checker, CommissionMapper commissionMapper, MeterRegistry meters) {
         this.commissionRepository = commissionRepository;
         this.budgetService = budgetService;
         this.checker = checker;
         this.commissionMapper = commissionMapper;
+        this.meters = meters;
     }
 
     // How much is this result worth?
@@ -60,15 +63,22 @@ public class CommissionService {
         }
         commissionRepository.save(new Commission(participation.getPublisherId(), participation.getId(),
                 campaign.id(), click.getId(), null, amount));
+        countCreated(campaign);
         log.info("Commission created: {} MAD for campaign {}", amount, campaign.id());
     }
 
     // CPL and CPA: the budget was already reserved by the caller
-    public void createForConversion(Participation participation, Long campaignId,
+    public void createForConversion(Participation participation, CampaignInfo campaign,
                                     Long conversionId, BigDecimal amount) {
         commissionRepository.save(new Commission(participation.getPublisherId(), participation.getId(),
-                campaignId, null, conversionId, amount));
-        log.info("Commission created: {} MAD for campaign {}", amount, campaignId);
+                campaign.id(), null, conversionId, amount));
+        countCreated(campaign);
+        log.info("Commission created: {} MAD for campaign {}", amount, campaign.id());
+    }
+
+    // CPA_FIXED and CPA_PERCENT are both counted as CPA
+    private void countCreated(CampaignInfo campaign) {
+        meters.counter("affiliate.commissions", "modele", campaign.payoutModel().substring(0, 3)).increment();
     }
 
     @Transactional
@@ -93,6 +103,8 @@ public class CommissionService {
             budgetService.release(commission.getCampaignId(), commission.getAmount());
         }
 
+        boolean accepted = request.decision() == DecisionRequest.Decision.VALIDER;
+        meters.counter("affiliate.commissions.decisions", "decision", accepted ? "validee" : "refusee").increment();
         log.info("Commission {} is now {}", id, commission.getStatus());
         return commissionMapper.toResponse(commission);
     }

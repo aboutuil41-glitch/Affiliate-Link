@@ -4,10 +4,15 @@ import com.affiliateLink.common.exception.BusinessRuleException;
 import com.affiliateLink.common.exception.ResourceNotFoundException;
 import com.affiliateLink.offer.internal.entities.Campaign;
 import com.affiliateLink.offer.internal.services.CampaignService;
+import com.affiliateLink.affiliate.internal.services.PostbackRateLimiter;
+import com.affiliateLink.profile.internal.Config.SecurityConfig;
+import com.affiliateLink.profile.internal.services.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,11 +29,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CampaignController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(username = "1", roles = "ADVERTISER")
 class CampaignControllerTest {
 
     @Autowired MockMvc mvc;
 
     @MockitoBean CampaignService campaignService; // fake service
+    @MockitoBean PostbackRateLimiter limiter;
+    @MockitoBean JwtService jwtService;
 
     private static final String VALID_CAMPAIGN = """
             {"name":"Black Friday","startDate":"2026-11-20","endDate":"2026-12-05",
