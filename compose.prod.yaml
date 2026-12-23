@@ -1,0 +1,54 @@
+name: affiliatelink
+
+services:
+  app:
+    image: '${DOCKERHUB_USER:?}/affiliatelink:${APP_TAG:-latest}'
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/affiliatelink
+      DB_USERNAME: affiliatelink
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      TRACKING_SALT: ${TRACKING_SALT:?}
+      POSTBACK_LIMIT: ${POSTBACK_LIMIT:-60}
+      OTLP_ENDPOINT: http://lgtm:4318
+    ports:
+      - '${APP_PORT:-80}:8080'
+
+  mysql:
+    image: 'mysql:8.4'
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: affiliatelink
+      MYSQL_USER: affiliatelink
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - 'mysql-data:/var/lib/mysql'
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -e "SELECT 1" affiliatelink']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  lgtm:
+    image: 'grafana/otel-lgtm:latest'
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'   # reachable only through an SSH tunnel
+    volumes:
+      - 'lgtm-data:/data'
+      - './grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatelink.yaml:ro'
+      - './grafana/dashboard.json:/dashboards/dashboard.json:ro'
+
+volumes:
+  mysql-data:
+  lgtm-data:
