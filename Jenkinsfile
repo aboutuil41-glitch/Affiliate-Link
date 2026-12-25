@@ -7,7 +7,9 @@ pipeline {
     }
 
     environment {
-        IMAGE = "supernoob761/affiliatelink:build-${BUILD_NUMBER}"
+        TAG = "build-${BUILD_NUMBER}"
+        IMAGE = "supernoob761/affiliatelink:${TAG}"
+        SSH = 'ssh -o UserKnownHostsFile=jenkins/known_hosts supernoob@107.170.50.184'
     }
 
     stages {
@@ -26,6 +28,37 @@ pipeline {
         stage('Build image') {
             steps {
                 sh 'docker build --platform linux/amd64 -t $IMAGE .'
+            }
+        }
+
+        stage('Push') {
+            environment {
+                HUB = credentials('dockerhub')
+            }
+            steps {
+                sh '''
+                    echo "$HUB_PSW" | docker login -u "$HUB_USR" --password-stdin
+                    docker push $IMAGE
+                '''
+            }
+            post {
+                always {
+                    sh 'docker logout'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            environment {
+                HUB = credentials('dockerhub')
+            }
+            steps {
+                sshagent(['vps-ssh']) {
+                    sh '''
+                        echo "$HUB_PSW" | $SSH "docker login -u $HUB_USR --password-stdin"
+                        $SSH "TAG=$TAG bash -s" < jenkins/deploy.sh
+                    '''
+                }
             }
         }
     }
