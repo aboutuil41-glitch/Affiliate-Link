@@ -6,7 +6,6 @@ import com.affiliateLink.profile.internal.entities.Profile;
 public record AdvertiserResponse(
         Long id,
         String email,
-        String password,
         Profile.Status status,
         String companyName,
         String sector,
@@ -14,7 +13,7 @@ public record AdvertiserResponse(
 ) {
     public static AdvertiserResponse from(Advertiser A){
         return new AdvertiserResponse(
-                A.getId(), A.getEmail(), A.getPassword(), A.getStatus(),
+                A.getId(), A.getEmail(), A.getStatus(),
                 A.getCompanyName(), A.getSector(), A.getWebsite());
     }
 }

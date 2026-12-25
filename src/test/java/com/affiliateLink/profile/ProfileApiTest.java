@@ -14,7 +14,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -43,6 +43,15 @@ class ProfileApiTest extends AbstractMySqlIT {
         mockMvc.perform(post("/api/publishers").contentType(MediaType.APPLICATION_JSON)
                         .content(PUBLISHER.formatted("lina@test.com")))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createAdvertiser_doesNotReturnPassword() throws Exception {
+        mockMvc.perform(post("/api/advertisers").contentType(MediaType.APPLICATION_JSON)
+                        .content(ADVERTISER.formatted("brand@test.com")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("brand@test.com"))
+                .andExpect(jsonPath("$.password").doesNotExist());
     }
 
     @Test
