@@ -1,0 +1,16 @@
+name: jenkins
+
+services:
+  jenkins:
+    build: .
+    restart: unless-stopped
+    environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal   # lets the tests reach their MySQL
+    ports:
+      - '127.0.0.1:8081:8080'   # only this PC can open it
+    volumes:
+      - 'jenkins-home:/var/jenkins_home'
+      - '/var/run/docker.sock:/var/run/docker.sock'
+
+volumes:
+  jenkins-home:
